@@ -1,0 +1,53 @@
+# Client Configuration for Multi-WAN Bonding VPN
+
+# Unique identifier for this client (used for port forwarding)
+client_id: "client1"
+
+# Server endpoints to connect to (one per WAN link)
+server_endpoints:
+  - "1.2.3.4:40000"
+  - "1.2.3.4:40001"
+
+# Optional: Local bind addresses for each WAN uplink
+# Leave empty to bind to 0.0.0.0 with random ports
+local_bind_addresses:
+  # - "192.168.1.100:0"  # First WAN interface
+  # - "192.168.2.100:0"  # Second WAN interface
+
+# TUN interface configuration
+tun_interface_name: "bond0"
+tun_cidr: "10.10.0.2/24"
+tun_mtu: 1400
+
+# Encryption settings (must match server)
+encryption:
+  enabled: true
+  key: "YourBase64EncodedKeyHere=="
+  cipher: "aes-gcm"
+
+# Metrics endpoint
+metrics:
+  enabled: true
+  listen_address: "127.0.0.1:9091"
+
+# Control plane API
+control:
+  enabled: true
+  listen_address: "127.0.0.1:8081"
+  type: "http"
+
+# Health check settings
+health:
+  probe_interval_seconds: 5
+  probe_size_bytes: 100
+  loss_threshold_percent: 10.0
+  latency_threshold_ms: 500
+
+# Logging level: debug, info, warn, error
+log_level: "info"
+
+# Reconnect interval for failed links in seconds
+reconnect_interval: 10
+
+# Health check interval (legacy, use health.probe_interval_seconds instead)
+health_check_interval: 5
