@@ -45,6 +45,12 @@ type ServerConfig struct {
 
 	// PortForwarding contains port forwarding settings
 	PortForwarding PortForwardingConfig `yaml:"port_forwarding"`
+
+	// Auth contains authentication settings
+	Auth AuthConfig `yaml:"auth"`
+
+	// Transport contains transport protocol settings
+	Transport TransportConfig `yaml:"transport"`
 }
 
 // ClientConfig represents the client-side configuration.
@@ -87,6 +93,12 @@ type ClientConfig struct {
 
 	// Health contains health check settings
 	Health HealthConfig `yaml:"health"`
+
+	// Auth contains authentication settings
+	Auth AuthConfig `yaml:"auth"`
+
+	// Transport contains transport protocol settings
+	Transport TransportConfig `yaml:"transport"`
 }
 
 // EncryptionConfig contains encryption settings.
@@ -189,6 +201,33 @@ type PortForwardRule struct {
 
 	// TargetPort is the target port in client LAN
 	TargetPort int `yaml:"target_port"`
+}
+
+// AuthConfig contains authentication settings.
+type AuthConfig struct {
+	// Enabled indicates whether authentication is enabled
+	Enabled bool `yaml:"enabled"`
+
+	// PrivateKey is the path to the private key file
+	PrivateKey string `yaml:"private_key"`
+
+	// AuthorizedKeys is the path to the authorized keys file (server only)
+	AuthorizedKeys string `yaml:"authorized_keys"`
+}
+
+// TransportConfig contains transport protocol settings.
+type TransportConfig struct {
+	// Protocol is the default transport protocol (udp, tcp, quic)
+	Protocol string `yaml:"protocol"`
+
+	// Protocols is a list of enabled protocols per endpoint
+	Protocols []string `yaml:"protocols"`
+
+	// TCPKeepAlive enables TCP keepalive (seconds, 0 to disable)
+	TCPKeepAlive int `yaml:"tcp_keepalive"`
+
+	// TCPNoDelay enables TCP_NODELAY for lower latency
+	TCPNoDelay bool `yaml:"tcp_nodelay"`
 }
 
 // LoadServerConfig loads server configuration from a YAML file.

@@ -1,28 +1,89 @@
-# Multi-WAN Bonding VPN
+# Multi-WAN Bonding Protocol & Gateway
 
-A production-ready multi-WAN bonding VPN solution written in Go that provides seamless failover, load balancing, and port forwarding across multiple WAN links.
+A production-ready **WAN bonding protocol with gateway services** written in Go. Think of it as a modern alternative to GRE or L2TP, but with multi-WAN aggregation, packet ordering, and optional gateway features (DHCP, port forwarding).
 
 ## Overview
 
-This project implements a **bonding VPN** that aggregates multiple WAN connections (DSL, cable, 5G, etc.) into a single logical tunnel, providing:
+This project implements a **protocol-layer WAN bonding system** that:
+- Aggregates multiple WAN connections into a single logical link
+- Provides automatic failover and load balancing
+- Maintains packet ordering across different physical links
+- Supports multiple transport protocols (UDP, TCP, QUIC)
+- Includes gateway services: DHCP server and port forwarding
+- Uses Ed25519 public-private key authentication
 
-- **Seamless failover**: Automatic link failure detection and traffic rerouting
-- **Load balancing**: Distributes traffic across multiple WAN links for increased throughput
-- **Low latency**: Custom UDP-based protocol optimized for real-time traffic
-- **Security**: Optional AES-GCM encryption for all tunnel traffic
-- **Port forwarding**: Forward ports from server's public IP to client's LAN
-- **Health monitoring**: Active link quality measurement and metrics
-- **Packet reordering**: Handles out-of-order delivery across different links
+**Philosophy**: It's a bonding protocol first (like GRE/L2TP), but with built-in gateway/proxy capabilities for practical deployments.
+
+## Key Features
+
+### Core Bonding Protocol
+- **Multi-WAN aggregation**: Combine DSL, cable, fiber, LTE, 5G connections
+- **Seamless failover**: Automatic detection and recovery from link failures
+- **Packet ordering**: Custom reorder buffer handles out-of-order delivery
+- **Low overhead**: ~32 byte header per packet
+- **Multi-protocol transport**: UDP (default), TCP, QUIC (planned)
+
+### Gateway Services
+- **DHCP Server**: Serve IP addresses to LAN devices with bonded gateway as default route
+- **Port Forwarding**: Forward TCP/UDP ports from server's public IP to client's LAN
+- **Transparent Routing**: LAN devices automatically use bonded WAN without configuration
+
+### Security & Authentication
+- **Ed25519 Keys**: Modern public-private key authentication
+- **Multi-Client Support**: Single server handles multiple authenticated clients/routers
+- **Optional Encryption**: AES-256-GCM for payload encryption
+- **Client Authorization**: Server maintains authorized_keys file
+
+### Monitoring & Operations
+- **Health Checks**: Active probes measure RTT, loss, jitter per link
+- **Metrics Endpoint**: Prometheus-compatible metrics
+- **Control API**: REST API for status and management
+- **Comprehensive Logging**: Structured logging with levels
 
 ## Architecture
 
-The system consists of two main components:
+The system consists of two main components working as a bonding protocol with gateway features:
 
-### Server
-Runs on a cloud VM or server with a public IP address. Accepts connections from multiple clients and can forward traffic between the internet and client LANs.
+### Server (Gateway/Proxy)
+Runs on a cloud VM or server with a public IP address. Acts as:
+- **Bonding endpoint**: Aggregates traffic from multiple client WAN links
+- **Gateway**: Routes traffic to/from internet
+- **DHCP Server**: Serves IP addresses to client LAN devices
+- **Port Forwarder**: Exposes client LAN services via server's public IP
 
-### Client
-Runs behind one or more WAN connections, establishing multiple UDP links to the server for bonded connectivity.
+### Client (Router/Aggregator)
+Runs behind one or more WAN connections. Acts as:
+- **Bonding aggregator**: Combines multiple WAN uplinks
+- **Router**: Default gateway for LAN devices
+- **Failover manager**: Monitors and switches between WANs automatically
+
+## How It Works
+
+### Protocol Layer
+```
+Application Data
+     ↓
+  TUN Interface (10.100.0.0/24)
+     ↓
+  Bonding Engine
+     ↓
+  [Link 1] [Link 2] [Link 3] ... (Multiple WANs)
+     ↓
+  Server Aggregation
+     ↓
+  Internet
+```
+
+### Packet Flow
+1. **Outbound**: Client captures IP packets → Wraps in protocol frames → Sends via multiple WANs → Server receives and reorders → Forwards to internet
+2. **Inbound**: Server receives from internet → Wraps in frames → Distributes across client's WANs → Client reorders → Delivers to TUN
+
+### WAN Bonding
+- Each packet gets a sequence number
+- Round-robin distribution across active WANs
+- Receiver maintains reorder buffer (500ms window)
+- Missing packets are skipped after timeout
+- TCP handles retransmission, protocol ensures ordering
 
 ## Features
 
