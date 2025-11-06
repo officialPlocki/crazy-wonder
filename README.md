@@ -1,6 +1,47 @@
-# Multi-WAN Bonding Protocol & Gateway
+# Multi-WAN Bonding for Maximum Internet Speed
 
-A production-ready **WAN bonding protocol with gateway services** written in Go. Think of it as a modern alternative to GRE or L2TP, but with multi-WAN aggregation, packet ordering, and optional gateway features (DHCP, port forwarding).
+**Combine multiple internet connections (Cable, DSL, LTE, 5G) into one fast connection.**
+
+## What It Does
+
+This software lets you:
+
+1. **Combine all your WANs** → Get maximum speed (e.g., 100+50+70 = 220 Mbps)
+2. **Run services on your router** → L2TP VPN, web servers, game servers
+3. **Forward ports from cloud** → Make services accessible with public IP
+4. **Automatic failover** → If one WAN fails, others keep working
+
+## Quick Example
+
+**Before**: Router with Cable (100 Mbps), DSL (50 Mbps), LTE (70 Mbps) → Only use one at a time = 100 Mbps max
+
+**After**: All WANs bonded → **220 Mbps combined speed!**
+
+## Primary Use Cases
+
+### 1. Run L2TP VPN Server with Combined Speed
+
+```
+Internet → Cloud Server (Public IP) → [Bonded WANs] → Your Router → L2TP Server
+                                       ↑ All WANs used ↑
+```
+
+- Clients connect to server's public IP
+- Traffic forwarded through ALL your WANs
+- L2TP gets combined bandwidth of all connections
+- See [docs/USAGE.md](docs/USAGE.md)
+
+### 2. Speed Up Your Internet
+
+- Download: Use all WANs simultaneously
+- Upload: Combine upload speeds (great for content creators)
+- Reliability: Automatic failover if one WAN fails
+
+### 3. Expose Services to Internet
+
+- Run web server, game server, etc. on your router
+- Forward ports from cloud server's public IP
+- Services benefit from combined WAN bandwidth
 
 ## Overview
 

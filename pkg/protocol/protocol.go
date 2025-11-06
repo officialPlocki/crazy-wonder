@@ -31,6 +31,26 @@ const (
 	FlagAck uint8 = 0x04
 	// FlagEncrypted indicates the payload is encrypted
 	FlagEncrypted uint8 = 0x08
+	// FlagControl indicates a control message (L2TP-style)
+	FlagControl uint8 = 0x10
+	// FlagAuthRequest indicates authentication request
+	FlagAuthRequest uint8 = 0x20
+	// FlagAuthResponse indicates authentication response
+	FlagAuthResponse uint8 = 0x40
+)
+
+// Control message types (L2TP-inspired)
+const (
+	// ControlHello is a keepalive message
+	ControlHello = 1
+	// ControlConnect is a connection request
+	ControlConnect = 2
+	// ControlConnected is a connection acknowledgment
+	ControlConnected = 3
+	// ControlDisconnect is a disconnection request
+	ControlDisconnect = 4
+	// ControlLinkStatus is link status information
+	ControlLinkStatus = 5
 )
 
 // Frame represents a protocol frame.
@@ -78,6 +98,67 @@ func NewHeartbeatFrame(sessionID uint32, linkID uint16, seqNum uint64) *Frame {
 		SequenceNumber: seqNum,
 		Timestamp:      time.Now().UnixMicro(),
 		Payload:        nil,
+	}
+}
+
+// NewControlFrame creates a new control frame (L2TP-style).
+func NewControlFrame(sessionID uint32, linkID uint16, seqNum uint64, controlType uint8, payload []byte) *Frame {
+	// Prepend control type to payload
+	fullPayload := make([]byte, 1+len(payload))
+	fullPayload[0] = controlType
+	copy(fullPayload[1:], payload)
+
+	return &Frame{
+		Magic:          MagicNumber,
+		Version:        Version,
+		Flags:          FlagControl,
+		SessionID:      sessionID,
+		LinkID:         linkID,
+		SequenceNumber: seqNum,
+		Timestamp:      time.Now().UnixMicro(),
+		Payload:        fullPayload,
+	}
+}
+
+// NewAuthRequestFrame creates an authentication request frame.
+func NewAuthRequestFrame(clientID string, challenge []byte) *Frame {
+	payload := make([]byte, 0, 1+len(clientID)+len(challenge))
+	payload = append(payload, byte(len(clientID)))
+	payload = append(payload, []byte(clientID)...)
+	payload = append(payload, challenge...)
+
+	return &Frame{
+		Magic:          MagicNumber,
+		Version:        Version,
+		Flags:          FlagAuthRequest,
+		SessionID:      0, // No session yet
+		LinkID:         0,
+		SequenceNumber: 0,
+		Timestamp:      time.Now().UnixMicro(),
+		Payload:        payload,
+	}
+}
+
+// NewAuthResponseFrame creates an authentication response frame.
+func NewAuthResponseFrame(sessionID uint32, success bool, message string) *Frame {
+	payload := make([]byte, 0, 2+len(message))
+	if success {
+		payload = append(payload, 1)
+	} else {
+		payload = append(payload, 0)
+	}
+	payload = append(payload, byte(len(message)))
+	payload = append(payload, []byte(message)...)
+
+	return &Frame{
+		Magic:          MagicNumber,
+		Version:        Version,
+		Flags:          FlagAuthResponse,
+		SessionID:      sessionID,
+		LinkID:         0,
+		SequenceNumber: 0,
+		Timestamp:      time.Now().UnixMicro(),
+		Payload:        payload,
 	}
 }
 
@@ -167,6 +248,37 @@ func (f *Frame) IsAck() bool {
 // IsEncrypted returns true if the payload is encrypted.
 func (f *Frame) IsEncrypted() bool {
 	return f.Flags&FlagEncrypted != 0
+}
+
+// IsControl returns true if this is a control frame.
+func (f *Frame) IsControl() bool {
+	return f.Flags&FlagControl != 0
+}
+
+// IsAuthRequest returns true if this is an authentication request.
+func (f *Frame) IsAuthRequest() bool {
+	return f.Flags&FlagAuthRequest != 0
+}
+
+// IsAuthResponse returns true if this is an authentication response.
+func (f *Frame) IsAuthResponse() bool {
+	return f.Flags&FlagAuthResponse != 0
+}
+
+// GetControlType extracts the control message type from a control frame.
+func (f *Frame) GetControlType() uint8 {
+	if !f.IsControl() || len(f.Payload) == 0 {
+		return 0
+	}
+	return f.Payload[0]
+}
+
+// GetControlPayload extracts the payload from a control frame (without the type byte).
+func (f *Frame) GetControlPayload() []byte {
+	if !f.IsControl() || len(f.Payload) <= 1 {
+		return nil
+	}
+	return f.Payload[1:]
 }
 
 // ReorderBuffer manages out-of-order packet reassembly.
