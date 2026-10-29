@@ -1,0 +1,74 @@
+# Client Configuration for Multi-WAN Bonding
+# This runs on a router with multiple WAN connections
+
+# Unique identifier for this router
+client_id: "home-router"
+
+# Server endpoint - connect via ALL WANs to this server
+server_endpoints:
+  - "203.0.113.5:40000"  # Replace with your server's public IP
+  - "203.0.113.5:40000"  # Same IP, will use WAN2
+  - "203.0.113.5:40000"  # Same IP, will use WAN3
+
+# Bind each connection to a different WAN interface
+# These should be the IP addresses of your WAN interfaces
+local_bind_addresses:
+  - "192.168.100.2:0"   # Cable modem interface
+  - "192.168.101.2:0"   # DSL modem interface
+  - "192.168.102.2:0"   # LTE modem interface
+
+# TUN interface configuration
+tun_interface_name: "mwbond0"
+tun_cidr: "10.100.0.2/24"
+tun_mtu: 1400
+
+# Encryption settings (optional, must match server)
+encryption:
+  enabled: false
+  key: "YourBase64EncodedKeyHere=="
+  cipher: "aes-gcm"
+
+# DHCP server for LAN devices
+dhcp:
+  enabled: true
+  interface: "eth0"  # Your LAN interface
+  subnet: "192.168.1.0/24"
+  range_start: "192.168.1.100"
+  range_end: "192.168.1.200"
+  gateway: "192.168.1.1"  # Router's LAN IP (this device)
+  dns:
+    - "8.8.8.8"
+    - "1.1.1.1"
+  lease_time: 86400  # 24 hours
+
+# Metrics endpoint
+metrics:
+  enabled: true
+  listen_address: "127.0.0.1:9091"
+
+# Control plane API
+control:
+  enabled: true
+  listen_address: "127.0.0.1:8081"
+  type: "http"
+
+# Health check settings
+health:
+  probe_interval_seconds: 5
+  probe_size_bytes: 100
+  loss_threshold_percent: 10.0
+  latency_threshold_ms: 500
+
+# Authentication (required)
+auth:
+  enabled: true
+  private_key: "/etc/mwbond/home-router_private.key"
+
+# Logging level: debug, info, warn, error
+log_level: "info"
+
+# Reconnect interval for failed links in seconds
+reconnect_interval: 10
+
+# Health check interval
+health_check_interval: 5

@@ -1,0 +1,92 @@
+# Server Configuration for Multi-WAN Bonding
+# This server receives connections from routers with multiple WANs
+# and forwards ports to services running on those routers
+
+# UDP addresses where the server listens for bonded connections
+listen_addresses:
+  - "0.0.0.0:40000"
+  - "0.0.0.0:40001"
+
+# TUN interface configuration
+tun_interface_name: "mwbond0"
+tun_cidr: "10.100.0.1/24"
+tun_mtu: 1400
+
+# Encryption settings (optional)
+encryption:
+  enabled: false  # Can enable for additional security
+  key: "YourBase64EncodedKeyHere=="
+  cipher: "aes-gcm"
+
+# DHCP server (usually not needed on server)
+dhcp:
+  enabled: false
+
+# Metrics endpoint
+metrics:
+  enabled: true
+  listen_address: "0.0.0.0:9090"
+
+# Control plane API
+control:
+  enabled: true
+  listen_address: "127.0.0.1:8080"
+  type: "http"
+
+# Health check settings
+health:
+  probe_interval_seconds: 5
+  probe_size_bytes: 100
+  loss_threshold_percent: 10.0
+  latency_threshold_ms: 500
+
+# Port forwarding - Forward ports to router's services
+port_forwarding:
+  enabled: true
+  rules:
+    # Forward L2TP to router's L2TP server
+    - protocol: "udp"
+      listen_port: 1701
+      target_client_id: "home-router"
+      target_ip: "192.168.1.1"  # Router's LAN IP
+      target_port: 1701
+    
+    # Forward IPsec (for L2TP/IPsec)
+    - protocol: "udp"
+      listen_port: 500
+      target_client_id: "home-router"
+      target_ip: "192.168.1.1"
+      target_port: 500
+    
+    # Forward IPsec NAT-T
+    - protocol: "udp"
+      listen_port: 4500
+      target_client_id: "home-router"
+      target_ip: "192.168.1.1"
+      target_port: 4500
+    
+    # Example: Forward SSH to router
+    - protocol: "tcp"
+      listen_port: 2222
+      target_client_id: "home-router"
+      target_ip: "192.168.1.1"
+      target_port: 22
+    
+    # Example: Forward web server
+    - protocol: "tcp"
+      listen_port: 8080
+      target_client_id: "home-router"
+      target_ip: "192.168.1.10"  # Internal web server
+      target_port: 80
+
+# Authentication (required)
+auth:
+  enabled: true
+  private_key: "/etc/mwbond/server_private.key"
+  authorized_keys: "/etc/mwbond/authorized_keys"
+
+# Logging level: debug, info, warn, error
+log_level: "info"
+
+# Session timeout in seconds
+session_timeout: 300
